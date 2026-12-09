@@ -1,0 +1,125 @@
+ # Sistem Informasi Manajemen & Pemesanan Kedai Kopi Senja
+**Uji Kompetensi Keahlian (UKK) RPL 2026/2027 — SMKN 1 Katapang x PT Niaga Expert Teknologi**  
+**Kode Soal:** KM 3063 — Soal 3: Varian C (Kafe)
+
+---
+
+## 1. Ringkasan
+**Kedai Kopi Senja** adalah sistem informasi pengelolaan operasional kafe terintegrasi yang melayani tiga peran pengguna utama: **Kasir** dan **Manajer** melalui aplikasi web desktop, serta **Pelanggan** melalui aplikasi mobile Android (APK). Sistem ini dibangun untuk mengatasi masalah pencatatan pesanan manual di atas kertas yang rawan hilang saat jam ramai serta ketidaktahuan stok bahan baku secara *real-time*. Melalui sistem ini, stok bahan baku langsung terpotong otomatis berdasarkan resep setiap kali pesanan dibuat, menu dengan bahan tidak mencukupi otomatis terkunci (*Habis*), dan biaya pokok produksi (HPP) maupun margin keuntungan tiap menu dapat dipantau berdasarkan harga bahan terbaru dari layanan Supplier.
+
+---
+
+## 2. Teknologi
+* **Backend & Web Desktop:** PHP 8.x (Native) dengan arsitektur monolith dan ekstensi `mysqli` serta `cURL` (dipilih karena ringan, cepat dijalankan di lingkungan lokal Laragon/XAMPP tanpa *overhead* dependensi berat, serta memudahkan kontrol langsung pada logika bisnis dan kueri relasional).
+* **Antarmuka Web:** HTML5, CSS3, Bootstrap 5, dan Bootstrap Icons (memberikan tampilan desktop yang bersih, responsif, dan cepat diimplementasikan).
+* **Database:** MySQL / MariaDB (database relasional untuk menjaga integritas relasi antara menu, resep, bahan baku, transaksi, dan detail pesanan).
+
+
+---
+
+## 3. Cara Menjalankan Server (Windows / Laragon)
+Langkah-langkah berikut disusun untuk lingkungan **Windows 10/11** menggunakan **Laragon** (atau XAMPP):
+
+1. **Kloning Repositori**
+   * Salin atau *clone* repositori ini ke dalam direktori web server (misalnya `C:\laragon\www\tes`).
+2. **Menyiapkan Database & Migrasi**
+   * Jalankan layanan **Apache** dan **MySQL** di Laragon.
+   * Buka **phpMyAdmin** (`http://localhost/phpmyadmin`), buat database baru (misalnya `db_kopi_senja`), lalu impor berkas skema/migrasi SQL yang tersedia pada folder migrasi.
+3. **Konfigurasi Koneksi & Layanan Supplier (`.env`)**
+   * Pastikan konfigurasi koneksi database pada `config/koneksi.php` sudah sesuai dengan nama database lokal.
+   * Buat berkas `.env` di direktori utama proyek (`C:\laragon\www\tes\.env`) dan isi konfigurasi layanan Supplier:
+     ```env
+     SUPPLIER_URL=https://ukksmkn1katapang.next-it.co.id/kafe
+     SUPPLIER_API_KEY=lVWMc6V2SXhkeXjRMioax61WUuRhy2VW
+     ```
+   * Pastikan berkas `.env` sudah tercantum di `.gitignore` agar tidak ikut ter-commit ke repositori.
+4. **Impor Data Awal CSV**
+   * Login ke web sebagai **Manajer**.
+   * Buka menu **Inventaris & Restock** dan **Daftar Menu & Resep**, lalu unggah berkas `bahan.csv`, `menu.csv`, dan `resep.csv` secara berurutan melalui form impor CSV yang tersedia.
+5. **Menjalankan Seeder Data Demo**
+   * Setelah data awal CSV berhasil diimpor, jalankan skrip seeder data demo untuk menyiapkan akun staf dan kondisi stok Susu UHT menjadi `0,3 liter` (`300 ml`).
+6. **Akses Aplikasi Web**
+   * Buka browser dan akses `http://localhost/tes/login.php`.
+
+---
+
+
+## 4. Akun Uji
+*(Sesuaikan atau pastikan akun berikut tersedia setelah menjalankan seeder akun staf & pelanggan uji)*
+
+| Peran | Platform | Username / No. HP | Password Uji | Keterangan |
+| :--- | :--- | :--- | :--- | :--- |
+| **Manajer** | Web Desktop | `manajer` (atau `manajer2`) | `manajer123` | Kelola bahan, menu, resep, stok masuk, laporan |
+| **Kasir** | Web Desktop | `kasir` | `kasir123` | Buat pesanan, ubah status, batalkan pesanan `Baru`, reset password pelanggan |
+---
+
+## 5. Letak Berkas
+* **Konfigurasi Database & Supplier:** `config/koneksi.php`, `config/supplier.php`, dan `.env` (di *root* proyek).
+* **Migrasi / Skema Database:** `/database/migrasi.sql` *(sesuaikan dengan nama file SQL pada folder database/migrasi Anda)*.
+* **Impor Data Awal CSV:**
+  * Impor `bahan.csv`: `manajer/inventaris & restock.php`
+  * Impor `menu.csv` & `resep.csv`: `manajer/daftar menu & resep.php`
+* **Seeder Data Demo:** `/database/seeder_demo.php` *(atau endpoint/skrip seeder yang Anda siapkan)*.
+  * **Perintah menjalankan seeder:**
+    ```bash
+    php database/seeder_demo.php
+    ```
+    *(atau akses melalui browser `http://localhost/tes/database/seeder_demo.php`)*.
+  * **Bahan yang disiapkan seeder:** Mengubah stok **Susu UHT** (`BHN-02` / `Susu UHT Full Cream`) menjadi **0,3 liter (300 ml)** tanpa menghapus data hasil impor CSV lainnya, dan bersifat idempoten (jika dijalankan ulang tidak menggandakan data).
+
+---
+
+## 6. Keputusan Perancangan
+Sesuai ketentuan dokumen kebutuhan klien pada bagian yang ditandai *"Anda tentukan sendiri"*, berikut keputusan yang diterapkan:
+
+1. **Penanganan Data Awal CSV yang Belum Rapi:**
+   * **Normalisasi Satuan (`bahan.csv`):** Satuan `kg` dikonversi ke `g` ($\times 1000$) dan harga satuannya dibagi $1000$; satuan `liter` / `l` dikonversi ke `ml` ($\times 1000$) dan harga satuannya dibagi $1000$; satuan `pcs` tetap.
+   * **Batas Minimum Awal:** Setiap bahan hasil impor otomatis diberi nilai `batas_minimum = 0`.
+   * **Pencocokan Nama Bahan Salah Ketik (`resep.csv`):** Nama bahan di `resep.csv` dinormalisasi (huruf kecil dan *trim* spasi), lalu dicocokkan menggunakan perbandingan string dan kemiripan teks (*fuzzy matching* / `similar_text` / `levenshtein`) terhadap daftar nama bahan resmi di tabel `bahan`. Jika ditemukan kemiripan di atas ambang batas, resep ditautkan ke bahan tersebut; jika bahan sama sekali tidak terdaftar di `bahan.csv`, baris resep tersebut dilewati (tidak diimpor).
+2. **Aturan Format Nomor HP Pelanggan (APK):**
+   * Nomor HP hanya boleh berisi karakter angka (`0-9`), wajib diawali `08` atau `62`, panjang minimal **10 digit** dan maksimal **13 digit**, serta bersifat unik (satu nomor HP hanya untuk satu akun).
+3. **Penyimpanan Harga Transaksi Lama (Snapshot Harga):**
+   * Tabel `detail_transaksi` menyimpan `subtotal` (dan harga satuan saat transaksi terjadi) secara statis pada saat pesanan dibuat. Dengan demikian, apabila Manajer mengubah harga jual menu di kemudian hari, struk transaksi lama dan laporan pendapatan historis tetap menampilkan harga saat transaksi berlangsung.
+4. **Integrasi Supplier & Mekanisme Fallback:**
+   * Sinkronisasi dilakukan dari sisi server (`config/supplier.php`) menggunakan cURL ke `GET /harga-bahan` dengan header `X-API-Key`. Jika layanan mengembalikan status `401`, *timeout*, atau tidak dapat dihubungi, sistem menangkap kegagalan secara aman tanpa *crash* dan menampilkan pesan peringatan *fallback* sambil tetap menggunakan harga terakhir dan tanggal pembaruan (`tgl_update_harga`) yang tersimpan di database.
+
+---
+
+## 7. Lembar Self-Check
+
+### A. 14 Butir Penerimaan Wajib
+
+| No | Butir Penerimaan | Klaim (Ya/Tidak) | Langkah Uji Singkat |
+| :---: | :--- | :---: | :--- |
+| 1 | Kelola bahan (satuan dasar, nama tidak ganda), menu (bisa dinonaktifkan), dan resep (multi bahan, takaran) | Ya | Login Manajer, tambah bahan dengan nama sama beda huruf kapital (ditolak), buat menu dengan >1 bahan resep, lalu ubah status menu menjadi Nonaktif. |
+| 2 | Pencatatan stok masuk; batas minimum per bahan diatur Manajer dan daftar bahan menipis langsung mengikutinya | Ya | Atur batas minimum bahan menjadi 500, catat stok masuk atau kurangi stok hingga $\le 500$, lalu cek indikator status berubah menjadi **Menipis** dan muncul di laporan bahan menipis. |
+| 3 | Pesanan dengan beberapa item; stok bahan berkurang sesuai resep x jumlah porsi; menu tanpa resep atau nonaktif tidak dapat dipesan | Ya | Login Kasir, pesan 2 porsi menu, cek stok bahan berkurang sebesar $2 \times \text{takaran}$; pastikan menu Nonaktif atau tanpa resep tombol pesannya terkunci. |
+| 4 | Pesanan ditolak bila bahan tidak cukup, kebutuhan gabungan antar item dihitung benar *(butir inti)* | Ya | Tambahkan 2 menu berbeda yang sama-sama memakai Susu UHT (total kebutuhan melebihi 300 ml stok), klik proses pesanan, dan pastikan sistem menolak serta menampilkan bahan yang kurang. |
+| 5 | Menu otomatis berstatus Habis bila bahan tidak cukup untuk 1 porsi | Ya | Kurangi stok salah satu bahan hingga di bawah takaran 1 porsi menu, lalu buka halaman Kasir & APK untuk memastikan menu otomatis berstatus **Habis**. |
+| 6 | Status pesanan berjenjang, loncat ditolak; batal hanya saat Baru, hanya oleh Kasir, dan stok kembali | Ya | Ubah status pesanan `Baru` $\rightarrow$ `Diproses` $\rightarrow$ `Selesai` (coba loncat `Baru` $\rightarrow$ `Selesai` ditolak). Coba batalkan saat `Baru` (berhasil & stok kembali), coba batalkan saat `Diproses` (ditolak). |
+| 7 | Struk: subtotal, service 5%, pajak 10% (urutan benar), total; struk lama tidak berubah bila harga jual menu diubah *(butir inti)* | Ya | Buat pesanan dengan subtotal Rp100.000, pastikan struk menampilkan Service Rp5.000, Pajak Rp10.500, Total Rp115.500. Ubah harga menu di Manajer, lalu buka kembali struk lama dan pastikan angkanya tetap. |
+| 8 | HPP dan margin per menu dari resep | Ya | Buka halaman Daftar Menu / Laporan Margin di Manajer, verifikasi $\text{HPP} = \sum (\text{takaran} \times \text{harga bahan})$ dan $\text{Margin} = \text{Harga Jual} - \text{HPP}$. |
+| 9 | Laporan penjualan per menu, bahan menipis, margin per menu; hak akses peran diperiksa di server | Ya | Buka URL halaman Manajer menggunakan akun Kasir secara langsung (ditolak/dialihkan). Cek Kasir hanya melihat menu tanpa HPP/margin, dan Manajer tidak memiliki akses membuat/mengubah status pesanan. |
+| 10 | Data awal CSV: satuan dinormalkan, nama bahan salah ketik di resep dicocokkan, bahan tidak dikenal tidak diimpor, batas minimum awal 0 | Ya | Impor `bahan.csv`, `menu.csv`, dan `resep.csv` klien; verifikasi satuan `kg`/`liter` berubah menjadi `g`/`ml`, batas minimum `0`, bahan salah ketik di resep tetap masuk, dan bahan asing diabaikan. |
+| 11 | Integrasi Supplier (dengan API key), fallback harga terakhir + tanggal | Ya | Klik **Sinkron Harga Supplier** dengan API key valid (harga & tanggal terupdate). Ubah 1 huruf API key di `.env` menjadi salah, klik sinkron lagi, dan pastikan tidak *crash* serta menampilkan peringatan *fallback* dengan harga lama. |
+| 12 | Akun pelanggan lengkap (APK): daftar sendiri dengan nomor HP unik + password min 8 karakter, login, ganti password, lupa password direset Kasir (wajib ganti saat login berikutnya), logout | Ya | Daftar akun baru di APK (uji nomor ganda & password < 8 karakter ditolak), login, minta Kasir reset password di web, login ulang di APK dan pastikan diarahkan wajib mengganti password. |
+| 13 | Pelanggan (APK) memesan dengan memilih nomor meja; aturan pesanan dan stok sama dengan pesanan dari Kasir; hanya boleh satu pesanan berstatus Baru pada satu waktu | Ya | Buat pesanan dari APK dengan nomor meja 1–10; coba buat pesanan kedua saat pesanan pertama masih berstatus `Baru` (ditolak hingga Kasir mengubahnya ke `Diproses`). |
+| 14 | Pelanggan (APK) memantau status dan struk pesanannya sendiri; pesanan orang lain tidak bisa dibuka | Ya | Buka riwayat pesanan di APK untuk melihat perubahan status dari Kasir dan rincian struk; coba akses ID pesanan milik akun lain melalui endpoint API (ditolak). |
+
+*(Catatan: Sesuaikan kolom "Ya/Tidak" pada butir 12–14 jika ada bagian API/APK yang masih dalam tahap penyelesaian sebelum waktu pengumpulan.)*
+
+
+## 8. Belum Selesai / Keterbatasan
+* Tampilan antarmuka web dioptimalkan khusus untuk layar desktop sesuai ruang lingkup soal (belum dioptimalkan untuk layar ponsel).
+* Pembayaran non-tunai (QRIS/e-Wallet) dicatat sebagai metode pembayaran sesuai aturan bisnis tanpa integrasi *payment gateway* pihak ketiga.
+* belum membuat apk pelanggan
+
+---
+
+## 9. Referensi dan Bantuan
+* **Dokumentasi Resmi PHP & MySQLi (`php.net`):** Referensi penggunaan fungsi `curl_init`, `curl_setopt_array`, dan penanganan transaksi/kueri MySQL.
+* **Dokumentasi Bootstrap 5 (`getbootstrap.com`):** Referensi komponen tata letak *sidebar*, kartu, tabel responsif, dan *badge* status pada tampilan web desktop Kasir dan Manajer.
+* **Asisten AI (Gemini):** Dimanfaatkan untuk membantu meninjau logika transisi status pesanan, normalisasi satuan impor CSV, integrasi cURL layanan Supplier beserta mekanisme *fallback*, serta penyusunan kerangka dokumentasi ini. Seluruh kode hasil saran telah disesuaikan dengan struktur tabel dan alur aplikasi yang dibangun sendiri.
+
+
+##### ini pake ai

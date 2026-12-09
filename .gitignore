@@ -1,0 +1,9 @@
+# Kredensial & konfigurasi sensitif
+.env
+.env.*
+
+# File sementara / sistem / editor
+*.log
+.DS_Store
+Thumbs.db
+Thumbs.db
